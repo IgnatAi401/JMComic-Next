@@ -189,8 +189,26 @@ class OnlineStats {
             if (values[i] != null) { focus.setAttribute("cx", x(i)); focus.setAttribute("cy", y(values[i])); }
             tip.innerHTML = `<strong>${tipTime(p.t, step)}</strong>${p.average == null && p.visitors == null ? "<span>无数据</span>" : METRICS.map(([k, text]) => `<span class="${k === key ? "is-current" : ""}">${text}<b class="num">${number(p[k])}</b></span>`).join("")}`;
             tip.hidden = false;
-            const left = (x(i) / width) * rect.width;
-            tip.style.left = `${Math.max(0, Math.min(rect.width - tip.offsetWidth, left - tip.offsetWidth / 2))}px`;
+            // Beside the point (right first, then left), so it never covers the point or
+            // the crosshair; only when neither side has room does it go above or below.
+            const scale = rect.height / CHART_HEIGHT;
+            const px0 = (x(i) / width) * rect.width;
+            const py0 = (values[i] == null ? PAD.top + plotH / 2 : y(values[i])) * scale;
+            const w = tip.offsetWidth;
+            const h = tip.offsetHeight;
+            const gap = 12;
+            const clamp = (v, max) => Math.max(0, Math.min(max, v));
+            let left;
+            let topPos;
+            if (px0 + gap + w <= rect.width) left = px0 + gap;
+            else if (px0 - gap - w >= 0) left = px0 - gap - w;
+            if (left != null) topPos = clamp(py0 - h / 2, rect.height - h);
+            else {
+                left = clamp(px0 - w / 2, rect.width - w);
+                topPos = py0 - gap - h >= 0 ? py0 - gap - h : py0 + gap;
+            }
+            tip.style.left = `${left}px`;
+            tip.style.top = `${topPos}px`;
         };
         const hide = () => { cross.setAttribute("visibility", "hidden"); focus.setAttribute("visibility", "hidden"); tip.hidden = true; };
         const hit = svg.querySelector("[data-stats-hit]");
