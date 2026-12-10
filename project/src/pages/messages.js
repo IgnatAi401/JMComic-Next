@@ -247,6 +247,14 @@ export class MessagesPage {
             this.trackingList.innerHTML = this.trackingItems.length
                 ? this.trackingItems.map((item) => this.trackingHtml(item)).join("")
                 : '<div class="message-empty"><p>还没有追踪连载。可在多章节漫画详情页开启追踪。</p></div>';
+            this.trackingList.querySelectorAll("img[data-cover-fallback]").forEach((image) => {
+                const fallbacks = image.dataset.coverFallback.split(" ");
+                image.onerror = () => {
+                    const next = fallbacks.shift();
+                    if (next) image.src = next;
+                    else image.onerror = null;
+                };
+            });
             this.moreButton.hidden = !list.length || this.trackingItems.length >= this.trackingTotal;
         } finally {
             if (this.trackingRequest === request) {
@@ -259,7 +267,8 @@ export class MessagesPage {
     trackingHtml(item) {
         const timestamp = Number(item?.update_at ?? item?.updateAt);
         const updated = timestamp ? new Date(timestamp * 1000).toLocaleString("zh-CN") : "更新时间未知";
-        return `<a class="tracking-item" href="./chapter.html?id=${encodeURIComponent(item?.id)}"><span class="tracking-cover"><img loading="lazy" src="${jmApi.getCoverImageURL(item?.id)}" alt="" /></span><span class="tracking-copy"><strong>${escapeHtml(item?.name || `漫画 ${item?.id}`)}</strong><small>最近更新 · ${escapeHtml(updated)}</small></span></a>`;
+        const covers = jmApi.getCoverImageURLs(item?.id);
+        return `<a class="tracking-item" href="./chapter.html?id=${encodeURIComponent(item?.id)}"><span class="tracking-cover"><img loading="lazy" src="${covers[0]}" data-cover-fallback="${covers.slice(1).join(" ")}" alt="" /></span><span class="tracking-copy"><strong>${escapeHtml(item?.name || `漫画 ${item?.id}`)}</strong><small>最近更新 · ${escapeHtml(updated)}</small></span></a>`;
     }
 }
 
